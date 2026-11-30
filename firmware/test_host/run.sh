@@ -15,3 +15,10 @@ c++ -std=c++17 -O1 -Wall -Wextra -Wno-unused-parameter \
   test_host/host_display.cpp test_host/test_main.cpp \
   -o "$OUT"
 "$OUT" "$@"
+
+# The sensor log's files, on a LittleFS in memory.
+c++ -std=c++17 -O1 -Wall -Wextra -Wno-unused-parameter -DHOST_TEST \
+  -I test_host/stubs -I src \
+  src/sensors/SensorLog.cpp test_host/test_sensorlog.cpp \
+  -o "$OUT-sensorlog"
+"$OUT-sensorlog"

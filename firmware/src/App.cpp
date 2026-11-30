@@ -200,8 +200,14 @@ void App::loop() {
     _restartLogged = true;
     EventLog::add(time(nullptr) - millis() / 1000, EventLog::RESTART, EventLog::startReason(), 0);
   }
+  // The sensor log ran out of room (once a start): shown under History → Events.
+  if (!_storageFullLogged && SensorLog::storageFull() && timeValid()) {
+    _storageFullLogged = true;
+    EventLog::add(time(nullptr), EventLog::STORAGE_FULL, 0, 0);
+  }
   if (_rebootAt && (int32_t)(now - _rebootAt) >= 0) {
     EventLog::noteRestart((EventLog::Restart)_rebootWhy);
+    SensorLog::flush();
     if (_settingsDirty) Storage::saveSettings(settings);
     if (_playlistDirty) Storage::savePlaylist(textMode.items, textMode.playlistName);
     LOG("rebooting");
@@ -504,6 +510,11 @@ void App::fillState(JsonDocument& doc) {
   doc["heap_size"] = ESP.getHeapSize();  // since 0.9.0, with the chip and storage below
   doc["fs_used"] = LittleFS.usedBytes();
   doc["fs_total"] = LittleFS.totalBytes();
+  // The sensor log's storage (0.10.0): its own partition after a USB flash with
+  // the new partition table, else shared with the above.
+  doc["log_used"] = SensorLog::bytesUsed();
+  doc["log_total"] = SensorLog::bytesTotal();
+  doc["log_partition"] = SensorLog::ownPartition();
   if (!isnan(_chipC)) {
     JsonObject chip = doc["chip"].to<JsonObject>();
     chip["c"] = roundf(_chipC * 10) / 10.0;

@@ -134,8 +134,11 @@ def state_msg():
         "uptime": int(time.monotonic() - START),
         "free_heap": 154000,
         "heap_size": 280000,
-        "fs_used": 118784,
-        "fs_total": 196608,
+        "fs_used": 16384,
+        "fs_total": 131072,
+        "log_used": 102400,
+        "log_total": 524288,
+        "log_partition": True,
         "chip": {"c": round(47 + math.sin(time.time() / 60), 1), "min": 41.2, "max": 49.8},
         "min_free_heap": 148000,
         "last_reset": "power_on",
@@ -187,7 +190,8 @@ async def log_handler(request):
 async def api_events_handler(request):
     now = int(time.time())
     rows = [(now - 50 * 3600, "restart", 2, 0, 0), (now - 30 * 3600, "wifi", 200, 12, -71),
-            (now - 9 * 3600, "wifi", 8, 75, -64), (now - 3 * 3600, "restart", 3, 0, 0)]
+            (now - 9 * 3600, "wifi", 8, 75, -64), (now - 5 * 3600, "storage", 0, 0, 0),
+            (now - 3 * 3600, "restart", 3, 0, 0)]
     since = int(request.query.get("since", "0") or 0)
     text = "t,kind,reason,seconds,rssi\n" + "".join(f"{t},{k},{r},{s},{q}\n" for t, k, r, s, q in rows if t > since)
     return web.Response(text=text, content_type="text/csv")

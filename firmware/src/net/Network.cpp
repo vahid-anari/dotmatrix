@@ -12,6 +12,7 @@
 #include <esp_task_wdt.h>
 
 #include "../model/EventLog.h"
+#include "../sensors/SensorLog.h"
 #include "../storage/Storage.h"
 
 // The reason the Wi-Fi gave for the last disconnect (from its event task).
@@ -130,6 +131,7 @@ void Network::startServices() {
   });
   ArduinoOTA.onEnd([]() {
     EventLog::noteRestart(EventLog::UPDATE);
+    SensorLog::flush();
     OtaProgress::percent = 100;
     if (OtaProgress::draw) OtaProgress::draw(100);
   });

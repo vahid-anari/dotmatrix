@@ -1,0 +1,13 @@
+# Dot Matrix partition table (0.10.0), for the ESP32-C3's 4 MB flash.
+# Like min_spiffs.csv, but the app slots are 1.6 MB instead of 1.9 (the firmware
+# is about 1.4 MB) and the room that frees is a "log" partition for the sensor
+# log. The main LittleFS ("spiffs": settings, playlist, events) stays at the same
+# place and size, so flashing this table over USB keeps it; Wi-Fi is in nvs.
+# Name,   Type, SubType,  Offset,   Size
+nvs,      data, nvs,      0x9000,   0x5000,
+otadata,  data, ota,      0xe000,   0x2000,
+app0,     app,  ota_0,    0x10000,  0x1A0000,
+app1,     app,  ota_1,    0x1B0000, 0x1A0000,
+log,      data, spiffs,   0x350000, 0x80000,
+spiffs,   data, spiffs,   0x3D0000, 0x20000,
+coredump, data, coredump, 0x3F0000, 0x10000,

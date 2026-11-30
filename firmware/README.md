@@ -21,6 +21,10 @@ Later updates can go over Wi-Fi, either from the app (Settings → Updates insta
 pio run -t upload --upload-port dotmatrix.local
 ```
 
+### Once over USB for 0.10.0's partition table
+
+Since 0.10.0 the flash has a 512 KB `log` partition for the sensor log ([`partitions.csv`](partitions.csv)); before, the log shared the 128 KB file system with the settings, and after about two weeks it quietly stopped being saved. An update over Wi-Fi can't change the partition table, so a display that was flashed before 0.10.0 needs one more USB flash: `pio run -t upload` as above, or, without PlatformIO, the release's `dotmatrix-firmware-full.bin` written at address 0x0, with `esptool.py --chip esp32c3 write_flash 0x0 dotmatrix-firmware-full.bin` or in Chrome with [esptool-js](https://espressif.github.io/esptool-js/). Don't erase the flash first: the Wi-Fi, the settings and the playlist stay where they were and are kept; the log's old files are moved into the new partition on the first start. Until then, 0.10.0 installed over Wi-Fi keeps the log in the shared space, as much as fits (Settings → Display says so).
+
 Local builds report version `X.Y.Z-dev` (`FW_VERSION` in `src/config.h`); release builds get the release's version from CI; other CI builds report `dev-<commit>`.
 
 ## Wiring
@@ -33,7 +37,7 @@ Local builds report version `X.Y.Z-dev` (`FW_VERSION` in `src/config.h`); releas
 | CS | GPIO 7 |
 | CLK | GPIO 4 (SCK) |
 
-Optional sensors on I²C: SDA to GPIO 1, SCL to GPIO 0, VCC to 3.3 V, for a BH1750 light sensor and a BME280 (or BMP280). The firmware finds them by itself; details in [`../docs/HARDWARE.md`](../docs/HARDWARE.md). Their readings of the last two days, one a minute, are at `http://dotmatrix.local/log.csv`; the display also keeps 30 days of quarter-hour averages, which the app fetches for its charts (`/api/log`). With the light sensor, the brightness can follow the room's light.
+Optional sensors on I²C: SDA to GPIO 1, SCL to GPIO 0, VCC to 3.3 V, for a BH1750 light sensor and a BME280 (or BMP280). The firmware finds them by itself; details in [`../docs/HARDWARE.md`](../docs/HARDWARE.md). Their readings of the last two days, one a minute, are at `http://dotmatrix.local/log.csv`; the display also keeps 30 days of quarter-hour averages (in flash, in their own partition since 0.10.0), which the app fetches for its charts (`/api/log`). With the light sensor, the brightness can follow the room's light.
 
 ## First start
 

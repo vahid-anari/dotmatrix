@@ -100,6 +100,15 @@ def window(rows: list[dict], start: float, end: float) -> list[dict]:
     return [r for r in rows if start <= r["t"] <= end]
 
 
+def combine(quarters: list[dict], minutes: list[dict], start: float, end: float) -> list[dict]:
+    """The rows for a long span (0.10.0): the quarter hours, then the minutes after
+    the last whole quarter, so the last hours show up before the display has
+    averaged them (and a window with no quarters at all still shows the minutes)."""
+    q = window(quarters, start, end)
+    after = q[-1]["t"] + 900 if q else start
+    return q + [r for r in window(minutes, after, end)]
+
+
 def thin(rows: list[dict], key: str, n: int = 300) -> list[tuple[float, float]]:
     """(time, value) points for one column, averaged into at most n buckets so a
     month draws as fast as a day; missing values are left out."""
@@ -254,6 +263,8 @@ def describe(e: dict) -> tuple[str, bool]:
         if e.get("rssi", 0) < 0:  # firmware 0.8.3: the signal just before
             why += f" (signal was {e['rssi']} dBm)".replace("-", "−")
         return f"Wi-Fi lost for {duration(e['seconds'])} · {why}", False
+    if e["kind"] == "storage":  # firmware 0.10.0
+        return "Out of room to save the sensor readings", True
     if e["kind"] == "radio":  # firmware 0.9.0: a Wi-Fi power/sleep change lost the Wi-Fi
         return (f"Wi-Fi setting undone: no connection with it, back to {e['reason'] / 4:g} dBm"
                 f"{', dozing' if e['seconds'] else ''}"), True

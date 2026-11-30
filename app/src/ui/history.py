@@ -142,7 +142,10 @@ class HistoryScreen:
         self.ev_list = ft.Column(spacing=6)
         self.ev_section = ft.Column([ft.Text("Events", size=15, weight=ft.FontWeight.W_600),
                                      self.ev_summary, self.ev_list], spacing=8)
-        self.range = 6  # index into history.RANGES: 1 day
+        # index into history.RANGES: the last one chosen (0.10.0), at first 1 day
+        self.range = app.library.prefs.get("history_range", 6)
+        if not 0 <= self.range < len(history.RANGES):
+            self.range = 6
         self.status = muted("")
         self.range_text = ft.Text("", size=15, weight=ft.FontWeight.W_600)
         self.picker = ft.Slider(min=0, max=len(history.RANGES) - 1, divisions=len(history.RANGES) - 1,
@@ -171,8 +174,9 @@ class HistoryScreen:
                 ft.Column([self.temp, self.temp_key], spacing=2), self.hum, self.pres, self.light, self.bright,
                 self.chip,
                 self.ev_section,
-                muted("Touch a chart to read it. The display keeps 30 days; the phone keeps every "
-                      "day it has fetched, from the first time you opened this page.", 12),
+                muted("Touch a chart to read it. The display keeps two days of minutes and 30 days of "
+                      "quarter hours; the phone keeps every day it has fetched, from the first time you "
+                      "opened this page, so open it now and then.", 12),
                 ft.Container(height=40),
             ], spacing=18, scroll=ft.ScrollMode.AUTO, expand=True)],
             padding=16)
@@ -237,6 +241,8 @@ class HistoryScreen:
         r = int(round(e.control.value))
         if r != self.range:
             self.range = r
+            self.app.library.prefs["history_range"] = r
+            self.app.library.save()
             self.redraw()
 
     def redraw(self):
@@ -248,8 +254,8 @@ class HistoryScreen:
         rows, step = [], 900
         if span and span <= 2 * 86400:
             rows, step = history.window(self.minute_archive.rows, start, now), 60
-        if not rows:  # no minutes (yet): the quarters
-            rows, step = history.window(self.archive.rows, start, now), 900
+        if not rows:  # longer, or no minutes (yet): the quarters, then the latest minutes
+            rows, step = history.combine(self.archive.rows, self.minute_archive.rows, start, now), 900
         c2 = (lambda pts: [(t, v * 9 / 5 + 32) for t, v in pts]) if self.f else (lambda pts: pts)  # kept in °C
         self.temp.set([(c2(history.thin(rows, "temp_c")), BLUE, "room"),
                        (c2(history.thin(rows, "outdoor_c")), ORANGE, "out")], start, now, step)
@@ -265,8 +271,8 @@ class HistoryScreen:
         lines = []
         for e in reversed(evs[-50:]):
             text, odd = history.describe(e)
-            icon = {"wifi": ft.Icons.WIFI_OFF, "radio": ft.Icons.SETTINGS_BACKUP_RESTORE}.get(e["kind"],
-                                                                                         ft.Icons.RESTART_ALT)
+            icon = {"wifi": ft.Icons.WIFI_OFF, "radio": ft.Icons.SETTINGS_BACKUP_RESTORE,
+                    "storage": ft.Icons.SD_CARD_ALERT}.get(e["kind"], ft.Icons.RESTART_ALT)
             colour = ORANGE if odd else ft.Colors.ON_SURFACE_VARIANT
             lines.append(ft.Row([ft.Icon(icon, size=16, color=colour),
                                  muted(time.strftime("%a %H:%M", time.localtime(e["t"])), 13),

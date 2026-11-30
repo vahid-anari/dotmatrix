@@ -508,3 +508,34 @@ def test_short_span_ticks_and_minute_archive(tmp_path):
     a.save()
     assert h.Archive(tmp_path / "m.csv", keep=3600).last == a.last
     assert h.RANGES[0] == (600, "10 minutes") and h.RANGES[-1][0] == 0
+
+
+def test_log_storage_0_10():
+    from core import history as h
+    from ui.display_page import device_rows, needs_usb_flash
+    assert h.describe({"kind": "storage", "reason": 0, "seconds": 0, "t": 0}) == (
+        "Out of room to save the sensor readings", True)
+
+    class D:
+        connected = True
+        host = "x"
+        hello = {"fw": "0.10.0"}
+        state = {"fs_used": 16384, "fs_total": 131072, "log_used": 102400, "log_total": 524288,
+                 "log_partition": True}
+    assert dict(device_rows(D()))["History storage"] == "100 KB of 512 KB used"
+    assert not needs_usb_flash(D())
+    D.state = {**D.state, "log_partition": False}
+    assert "History storage" not in dict(device_rows(D())) and needs_usb_flash(D())
+    D.state = {"fs_used": 1, "fs_total": 2}  # older firmware: nothing to say
+    assert not needs_usb_flash(D())
+
+
+def test_combine_quarters_and_recent_minutes():
+    from core import history as h
+    q = [{"t": t} for t in range(0, 9000, 900)]           # quarters up to 8100 (covering until 9000)
+    m = [{"t": t} for t in range(7200, 10800, 60)]        # minutes 7200..10740
+    rows = h.combine(q, m, 0, 11000)
+    assert [r["t"] for r in rows][:10] == list(range(0, 9000, 900))
+    assert rows[10]["t"] == 9000 and rows[-1]["t"] == 10740   # only the minutes after the last quarter
+    assert [r["t"] for r in h.combine([], m, 8000, 11000)][0] == 8040  # no quarters: the minutes
+    assert h.combine(q, [], 0, 11000) == q

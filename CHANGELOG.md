@@ -4,6 +4,28 @@ Released with tags `vX.Y.Z`; each release carries the signed APK and the firmwar
 which the app offers as updates. The version is the app's; the firmware takes the
 same number when it changes too.
 
+## 0.10.0 — 2026-11-30
+
+Flash the firmware once over USB for this one (see firmware/README.md): an update
+over Wi-Fi works too, but only the USB flash brings the new partition table.
+
+- The display's sensor log no longer stops being saved. It shared 128 KB of flash
+  with the settings, and its two days of minutes, one 55 KB file rewritten every
+  ten minutes, needed that much free again each time: after about two days the
+  minutes weren't saved any more (a restart lost them), after about two weeks the
+  quarter hours weren't either, and nothing said so. Now each series is small
+  files that only grow at their end, the oldest going when it's too old or the
+  room runs short, in a 512 KB partition of their own (the app slots shrink from
+  1.9 to 1.6 MB; the firmware is 1.4). The settings, playlist and Wi-Fi stay
+  through the USB flash; the old log files are copied over on the first start.
+- If the log ever runs out of room again, History → Events says so.
+- The minutes are saved before a restart for an update or from the app.
+- History's longer spans (3 days and up) show the latest hours from the minutes
+  after the last quarter hour, instead of nothing until the quarters catch up.
+- History's slider remembers the span last chosen.
+- Settings → Display shows the history's storage, or, with the old partition
+  table, that a USB flash would give it room of its own.
+
 ## 0.9.1 — 2026-11-27
 
 - The clock no longer stands still while History fetches from the display: the
