@@ -688,7 +688,7 @@ void App::handleMessage(uint32_t client, const char* data, size_t len) {
     network.applyRadio(settings.radio.txQ, settings.radio.sleep);  // no-op when unchanged
     if (strcmp(before.weather.place, settings.weather.place) || before.weather.lat != settings.weather.lat ||
         before.weather.lon != settings.weather.lon || before.weather.fahrenheit != settings.weather.fahrenheit ||
-        strcmp(before.weather.country, settings.weather.country))
+        strcmp(before.weather.country, settings.weather.country) || before.weather.model != settings.weather.model)
       weather.invalidate();
     _appliedBase = 255;  // re-apply brightness now
     markDirty(true, false);

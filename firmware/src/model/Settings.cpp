@@ -111,6 +111,13 @@ bool settingsUpdate(Settings& s, JsonObjectConst o, const char*& err) {
       if (strcmp(u, "c") && strcmp(u, "f")) return err = "weather.units must be c or f", false;
       n.weather.fahrenheit = strcmp(u, "f") == 0;
     }
+    if (w["model"].is<const char*>()) {
+      const char* m = w["model"];
+      if (!strcmp(m, "auto")) n.weather.model = Settings::Weather::AUTO;
+      else if (!strcmp(m, "gem")) n.weather.model = Settings::Weather::GEM;
+      else if (!strcmp(m, "best")) n.weather.model = Settings::Weather::BEST;
+      else return err = "weather.model must be auto, gem or best", false;
+    }
   }
 
   JsonObjectConst ab = o["auto_brightness"];
@@ -194,6 +201,7 @@ void settingsToJson(const Settings& s, JsonObject o) {
   w["lon"] = s.weather.lon / 10000.0;
   w["country"] = s.weather.country;  // since 0.7
   w["units"] = s.weather.fahrenheit ? "f" : "c";
+  w["model"] = s.weather.model == Settings::Weather::GEM ? "gem" : s.weather.model == Settings::Weather::BEST ? "best" : "auto";  // since 0.11
   JsonObject ab = o["auto_brightness"].to<JsonObject>();  // since 0.8
   ab["enabled"] = s.autoBrightness.enabled;
   ab["dark"] = s.autoBrightness.dark;

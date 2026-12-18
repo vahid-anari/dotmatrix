@@ -31,6 +31,9 @@ struct Settings {
     int32_t lon = 0;
     char country[3] = ""; // ISO code, e.g. "CA": picks the weather model (since 0.7)
     bool fahrenheit = false;
+    // Which forecast (0.11): AUTO = GEM in Canada, else Open-Meteo's best match.
+    enum Model : uint8_t { AUTO = 0, GEM = 1, BEST = 2 };
+    uint8_t model = AUTO;
   } weather;
 
   // Brightness from the room's light (with a light sensor): `dark` in a dark

@@ -59,7 +59,8 @@ settings = {
               "weather_every": 0, "extras_every": 60, "show_date": True, "show_weather": True,
               "extras_style": "drop", "extras_pause": 3000, "show_indoor": True},
     "auto_brightness": {"enabled": False, "dark": 0, "bright": 2, "instant": False, "lux_low": 0.1, "lux_high": 40.0},
-    "weather": {"place": "Toronto, Ontario, Canada", "lat": 43.65, "lon": -79.38, "units": "c"},
+    "weather": {"place": "Toronto, Ontario, Canada", "lat": 43.65, "lon": -79.38, "units": "c",
+                "country": "CA", "model": "auto"},
     "night": {"enabled": False, "from": "23:00", "to": "07:00", "brightness": 1},
     "radio": {"tx_power": 8.5, "sleep": False},
 }

@@ -4,6 +4,13 @@ Released with tags `vX.Y.Z`; each release carries the signed APK and the firmwar
 which the app offers as updates. The version is the app's; the firmware takes the
 same number when it changes too.
 
+## 0.11.0 — 2026-12-18
+
+- Clock → Date and weather: choose the forecast the display shows, GEM
+  (Environment Canada) or Open-Meteo's best match, with what each says right
+  now beside it. Until you choose, it's as before: GEM in Canada, best match
+  elsewhere. Needs the firmware update too (over Wi-Fi is fine).
+
 ## 0.10.0 — 2026-11-30
 
 Flash the firmware once over USB for this one (see firmware/README.md): an update

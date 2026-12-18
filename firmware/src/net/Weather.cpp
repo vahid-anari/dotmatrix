@@ -22,15 +22,16 @@ void Weather::loop(const Settings& s, bool online, uint32_t now) {
   _lastTry = now;
 
   // Plain HTTP: the weather is public, and it saves the TLS handshake's
-  // memory and time. Open-Meteo answers on both. In Canada, the Canadian
-  // weather service's own model (GEM, down to 2.5 km) is closer to what the
-  // local forecasts say than the global blend.
-  bool canada = strcasecmp(s.weather.country, "CA") == 0;
+  // memory and time. Open-Meteo answers on both. The model is chosen in the
+  // app (0.11); automatic means, in Canada, the Canadian weather service's own
+  // (GEM, down to 2.5 km), closer to the local forecasts than the global blend.
+  bool gem = s.weather.model == Settings::Weather::GEM ||
+             (s.weather.model == Settings::Weather::AUTO && strcasecmp(s.weather.country, "CA") == 0);
   snprintf(_url, sizeof(_url),
            "http://api.open-meteo.com/v1/forecast?latitude=%.4f&longitude=%.4f"
            "&current=temperature_2m,weather_code,precipitation&temperature_unit=%s%s",
            s.weather.lat / 10000.0, s.weather.lon / 10000.0, s.weather.fahrenheit ? "fahrenheit" : "celsius",
-           canada ? "&models=gem_seamless" : "");
+           gem ? "&models=gem_seamless" : "");
   _fahrenheit = s.weather.fahrenheit;
   _urlGeneration = _generation;
   _busy = true;

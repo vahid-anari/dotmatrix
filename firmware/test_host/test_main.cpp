@@ -215,6 +215,19 @@ static void testSettings() {
   CHECK(!settingsUpdate(s, doc.as<JsonObjectConst>(), err));
   deserializeJson(doc, R"({"weather":{"units":"k"}})");
   CHECK(!settingsUpdate(s, doc.as<JsonObjectConst>(), err));
+
+  // 0.11: the weather model, automatic until chosen.
+  Settings m;
+  CHECK(m.weather.model == Settings::Weather::AUTO);
+  deserializeJson(doc, R"({"weather":{"model":"best"}})");
+  CHECK(settingsUpdate(m, doc.as<JsonObjectConst>(), err) && m.weather.model == Settings::Weather::BEST);
+  out.clear();
+  settingsToJson(m, out.to<JsonObject>());
+  CHECK(strcmp(out["weather"]["model"] | "", "best") == 0);
+  Settings m2;
+  CHECK(settingsUpdate(m2, out.as<JsonObjectConst>(), err) && m2.weather.model == Settings::Weather::BEST);
+  deserializeJson(doc, R"({"weather":{"model":"gfs"}})");
+  CHECK(!settingsUpdate(m, doc.as<JsonObjectConst>(), err) && m.weather.model == Settings::Weather::BEST);
 }
 
 // Run an animation item for its full duration; returns the last frame.

@@ -53,7 +53,23 @@ class ClockTab:
             selected=["c"], show_selected_icon=False,
             on_change=lambda e: self._weather(units=next(iter(e.control.selected), "c")))
         self.w_old = muted("Update the display's firmware (Settings → Updates) to show the weather.", 14)
-        self.w_rows = ft.Column([self.w_place, self.w_now, ft.Row([self.w_units]), self.w_choose],
+        # Which forecast (firmware 0.11), with what each says now, fetched by the app.
+        self._model_rows = {}
+        rows = []
+        for key, _, name, who in weather.MODELS:
+            temp, words = ft.Text("", size=15, text_align=ft.TextAlign.RIGHT), muted("", 12)
+            self._model_rows[key] = (temp, words)
+            rows.append(ft.Container(
+                ft.Row([ft.Radio(value=key),
+                        ft.Column([ft.Text(name, size=15), muted(who, 12)], spacing=0, expand=True),
+                        ft.Column([temp, words], spacing=0, horizontal_alignment=ft.CrossAxisAlignment.END)],
+                       spacing=8),
+                on_click=lambda e, k=key: self._pick_model(k), border_radius=8, padding=ft.Padding(0, 0, 4, 0)))
+        self.w_model = ft.RadioGroup(content=ft.Column(rows, spacing=2),
+                                     on_change=lambda e: self._pick_model(e.control.value))
+        self.w_models = ft.Column([muted("Forecast from", 14), self.w_model], spacing=4)
+        self._compared = (None, 0.0)  # (place and units, when) of the numbers shown
+        self.w_rows = ft.Column([self.w_place, self.w_now, self.w_models, ft.Row([self.w_units]), self.w_choose],
                                 spacing=10)
         self.view = ft.Column([
             self.led,
@@ -108,6 +124,10 @@ class ClockTab:
         self.pause.visible = new_fw and c.get("extras_style", "drop") == "drop"
         self.fmt.value = c.get("date_format", DATE_FORMATS[0])
         self.w_units.selected = [w.get("units", "c")]
+        self.w_models.visible = "model" in w and bool(w.get("place"))  # firmware 0.11
+        self.w_model.value = weather.chosen_model(w)
+        self.w_model.disabled = not on
+        self._compare(w)
         self.tick()
 
     def tick(self):
@@ -144,6 +164,41 @@ class ClockTab:
     def _weather(self, **changes):
         self._touched = time.monotonic()
         self.app.run(self.app.device.update_settings, weather=changes)
+
+    def _pick_model(self, key):
+        if not key or not self.app.device.connected:
+            return
+        self.w_model.value = key
+        self.w_model.update()
+        self._weather(model=key)
+
+    def _compare(self, w: dict):
+        """Ask Open-Meteo what each model says now: when the place or units change,
+        and at most every ten minutes while the page is refreshed."""
+        if not self.w_models.visible:
+            return
+        what = (w.get("lat"), w.get("lon"), w.get("units"))
+        if what == self._compared[0] and time.monotonic() - self._compared[1] < 600:
+            return
+        self._compared = (what, time.monotonic())
+        f = w.get("units") == "f"
+
+        async def fetch():
+            try:
+                now = await weather.compare(w["lat"], w["lon"], f)
+            except Exception:  # offline, or Open-Meteo busy: try again at the next refresh
+                self._compared = (None, 0.0)
+                now = {}
+            for key, (temp, words) in self._model_rows.items():
+                t, text = now.get(key, (None, ""))
+                temp.value = f"{t:.1f} °{'F' if f else 'C'}".replace("-", "−") if t is not None else "–"
+                words.value = text
+            try:
+                self.w_models.update()
+            except Exception:
+                pass  # not on screen
+
+        self.app.page.run_task(fetch)
 
     def _show_clock(self, e):
         self.app.run(self.app.device.request, "set_mode", mode="clock", ok="Showing the clock")

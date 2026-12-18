@@ -539,3 +539,19 @@ def test_combine_quarters_and_recent_minutes():
     assert rows[10]["t"] == 9000 and rows[-1]["t"] == 10740   # only the minutes after the last quarter
     assert [r["t"] for r in h.combine([], m, 8000, 11000)][0] == 8040  # no quarters: the minutes
     assert h.combine(q, [], 0, 11000) == q
+
+
+def test_weather_models_0_11():
+    from core import weather as w
+    assert w.chosen_model({"country": "CA"}) == "gem"
+    assert w.chosen_model({"country": "ca", "model": "auto"}) == "gem"
+    assert w.chosen_model({"country": "IR"}) == "best"
+    assert w.chosen_model({"country": "CA", "model": "best"}) == "best"
+    both = {"current": {"temperature_2m_gem_seamless": -3.1, "weather_code_gem_seamless": 3,
+                        "precipitation_gem_seamless": 0.2,
+                        "temperature_2m_best_match": -2.4, "weather_code_best_match": 2,
+                        "precipitation_best_match": 0}}
+    assert w.parse_models(both, False) == {"gem": (-3.1, "Snow"), "best": (-2.4, "Partly cloudy")}
+    one = {"current": {"temperature_2m": 35.0, "weather_code": 1, "precipitation": 0.3}}
+    assert w.parse_models(one, True, only="best") == {"best": (35.0, "Rain")}  # 35 °F is above freezing
+    assert w.parse_models({"current": {}}, False) == {}
